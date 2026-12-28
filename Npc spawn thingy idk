@@ -1,0 +1,354 @@
+-- One walking hat NPC. Run it again to replace it.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local lp = Players.LocalPlayer
+local env = getgenv and getgenv() or _G
+if env.OneNPCStop then pcall(env.OneNPCStop) end
+
+local REANIMATOR_URL = "https://protect.blackair.dev/api/v1/load/d012b61f-9cdf-4016-9a7a-fbbb71372c32"
+local setHidden = sethiddenproperty or set_hidden_property
+local remote = game:GetService("ReplicatedStorage"):WaitForChild("01_server", 10)
+if not remote then warn("This game has no 01_server remote") return end
+
+local function at(x, y, z) return CFrame.new(x, y, z) end
+local turned = CFrame.Angles(0, math.atan2(-0.02624552, -0.99965578), 0)
+local function item(id, mesh, texture, part, cf)
+	return { id = id, key = "rbxassetid://" .. mesh .. "|rbxassetid://" .. texture, part = part, rel = cf }
+end
+
+local A, AM, AT = "124198429206199", "100001910189283", "117886954193043"
+local B, BM, BT = "18524271676", "18523719519", "18523675423"
+local LOOKS = {
+	{
+		item("84982196395111", "72273976972117", "82125117119759", "Torso", at(0, 0, 0)),
+		item(A, AM, AT, "Left Arm", at(-1.5, 0, 0)),
+		item(A, AM, AT, "Right Arm", at(1.5, 0, 0)),
+		item(A, AM, AT, "Right Leg", at(0.4633, -2.0075, 0)),
+		item(A, AM, AT, "Left Leg", at(-0.5367, -2.0075, 0)),
+		item("95541515822773", "111364739642011", "92796158882372", "Head", at(0, 1.6185, 0)),
+	},
+	{
+		item("13979489414", "13953102519", "13953102548", "Head", at(-0.0011, 1.5598, -0.0429) * turned),
+		item("13335212998", "13335173740", "13335177071", "Head", at(-0.0153, 1.5875, -0.5831) * turned),
+		item(B, BM, BT, "Left Arm", at(-1.4721, 0.0192, 0.007) * turned),
+		item(B, BM, BT, "Left Leg", at(-0.496, -1.8972, -0.0268) * turned),
+		item(B, BM, BT, "Right Leg", at(0.5287, -1.8958, -0.0797) * turned),
+		item(B, BM, BT, "Right Arm", at(1.5429, 0.0368, 0.0599) * turned),
+		item("80930922586072", "129126479374517", "88234304190590", "Torso", at(0, 0, 0) * turned),
+		item("2649326901", "2649319534", "2649320047", "Head", at(-0.0015, 3.2167, -0.0572) * turned),
+	},
+	{
+		item("17163407577", "17163395054", "17161535534", "Torso", CFrame.new(0, 0, 0, 1, -3.92265e-08, -9.27388e-07, 3.92265e-08, 1, -7.35065e-08, 1.00927e-06, 7.35064e-08, 1)),
+		item("110963655994130", "92596645840359", "108102987078916", "Head", CFrame.new(0, 1.61228, 0, -0.999998, -3.92265e-08, -0.00208425, -3.93797e-08, 1, 7.34245e-08, 0.00208413, 7.35064e-08, -0.999998)),
+		item("80796753015182", "136374382806327", "92551643658023", "Right Arm", CFrame.new(1.5, -4.76837e-07, -7.62939e-06, 1.00001, -3.92265e-08, -7.86394e-07, 3.92266e-08, 1, -7.35069e-08, 1.07753e-06, 7.35063e-08, 1.00001)),
+		item("80796753015182", "136374382806327", "92551643658023", "Left Leg", CFrame.new(-0.493519, -2.00001, 0, 1.00002, -3.92265e-08, -3.34947e-07, 3.92271e-08, 1, -7.35081e-08, 1.52418e-06, 7.3506e-08, 1.00002)),
+		item("80796753015182", "136374382806327", "92551643658023", "Right Leg", CFrame.new(0.506542, -2.00001, 0, 1.00005, -3.92266e-08, 7.58522e-07, 3.92283e-08, 1, -7.35114e-08, 2.61989e-06, 7.35053e-08, 1.00005)),
+		item("80796753015182", "136374382806327", "92551643658023", "Left Arm", CFrame.new(-1.50004, 0, -7.62939e-06, 1.00001, -3.92265e-08, -7.86394e-07, 3.92266e-08, 1, -7.35069e-08, 1.07753e-06, 7.35063e-08, 1.00001)),
+		item("130234081280811", "117697484211763", "103856141467592", "Torso", CFrame.new(-0.01017, 0.302934, 0.555878, -0.0335706, -4.11683e-08, -0.999451, -7.37795e-08, 1.00001, -3.87138e-08, 0.999447, 7.24368e-08, -0.0335715)),
+		item("106605460903177", "119669036505452", "101998652877108", "Torso", CFrame.new(0.0237808, 0.31594, -0.494911, -0.999872, -4.11683e-08, 0.0171741, -3.99189e-08, 1.00001, 7.31351e-08, -0.0171755, 7.24368e-08, -0.999867)),
+		item("125841300455620", "121542053158751", "122913044927639", "Head", CFrame.new(0.0330048, 1.93599, 0.11924, -0.982384, 0.0519908, -0.179516, 0.0109233, 0.974865, 0.222559, 0.186573, 0.216677, -0.958252)),
+	},
+	{
+		item("73800960199184", "118266350746500", "71916487630810", "Torso", CFrame.new(0, 0, 0, 1, 0, -3.14622e-08, 0, 1, 0, 2.29873e-08, 0, 1)),
+		item("73102951437195", "106480098488918", "124618253694818", "Left Arm", CFrame.new(-1.5, 0, -3.8147e-06, 1, 0, -3.14622e-08, 0, 1, 0, 2.29873e-08, 0, 1)),
+		item("73102951437195", "106480098488918", "124618253694818", "Right Arm", CFrame.new(1.50001, 0, -3.8147e-06, 1, 0, -3.14622e-08, 0, 1, 0, 2.29873e-08, 0, 1)),
+		item("73102951437195", "106480098488918", "124618253694818", "Left Leg", CFrame.new(-0.5, -2, 0, 1, 0, -3.14622e-08, 0, 1, 0, 2.29873e-08, 0, 1)),
+		item("73102951437195", "106480098488918", "124618253694818", "Right Leg", CFrame.new(0.5, -2, 0, 1, 0, -3.14622e-08, 0, 1, 0, 2.29873e-08, 0, 1)),
+		item("124925246558562", "129020941599866", "137102674206109", "Head", CFrame.new(0, 1.5, 0, 1, 0, -3.14622e-08, 0, 1, 0, 2.29873e-08, 0, 1)),
+	},
+}
+
+local items = LOOKS[math.random(#LOOKS)]
+local REST = {
+	["Torso"] = Vector3.zero, ["Head"] = Vector3.new(0, 1.5, 0),
+	["Right Arm"] = Vector3.new(1.5, 0, 0), ["Left Arm"] = Vector3.new(-1.5, 0, 0),
+	["Right Leg"] = Vector3.new(0.5, -2, 0), ["Left Leg"] = Vector3.new(-0.5, -2, 0),
+}
+local ANIMS = {
+	idle = 180435571, walk = 180426354, wave = 128777973, laugh = 129423131,
+	cheer = 129423030, dance = 182435998, dance2 = 182436842, dance3 = 182436935,
+}
+local EMOTES = { "laugh", "laugh", "laugh", "laugh", "wave", "cheer", "dance", "dance2", "dance3" }
+
+local running, connections = true, {}
+local rig, root, tracks, currentAnim
+
+env.OneNPCStop = function()
+	running = false
+	for _, c in ipairs(connections) do c:Disconnect() end
+	if rig then rig:Destroy() end
+	for _, it in ipairs(items) do
+		if it.handle and it.handle.Parent then it.handle.Parent:Destroy() end
+		it.handle, it.claimed = nil, false
+	end
+	env.OneNPCStop = nil
+end
+
+local function keyOf(handle)
+	if handle:IsA("MeshPart") then return handle.MeshId .. "|" .. handle.TextureID end
+	local mesh = handle:FindFirstChildOfClass("SpecialMesh")
+	return mesh and (mesh.MeshId .. "|" .. mesh.TextureId) or ""
+end
+
+local function claim(acc)
+	if not running or not acc:IsA("Accessory") or acc:GetAttribute("Orbit") then return end
+	local owner = acc.Parent
+	if not owner or (owner ~= lp.Character and owner.Name ~= lp.Name) then return end
+	local handle = acc:WaitForChild("Handle", 5)
+	if not handle or acc:GetAttribute("Orbit") then return end
+	local key = keyOf(handle)
+	for _, it in ipairs(items) do
+		if not it.claimed and it.key == key then
+			it.claimed = true
+			acc:SetAttribute("Orbit", true)
+			handle.CanCollide, handle.CanTouch, handle.CanQuery, handle.Massless = false, false, false, true
+			local stop = os.clock() + 2
+			while isnetworkowner and handle.Parent and os.clock() < stop do
+				local ok, owned = pcall(isnetworkowner, handle)
+				if not ok or owned then break end
+				task.wait()
+			end
+			local function strip()
+				for _, joint in ipairs(handle:GetJoints()) do joint:Destroy() end
+			end
+			strip()
+			if setHidden then pcall(setHidden, acc, "BackendAccoutrementState", 0) end
+			table.insert(connections, handle.ChildAdded:Connect(function() task.defer(strip) end))
+			task.defer(function()
+				if acc.Parent then acc.Parent = workspace end
+				strip()
+				it.handle = handle
+			end)
+			return
+		end
+	end
+end
+
+local function getHats()
+	for _ = 1, 6 do
+		local ids = {}
+		for _, it in ipairs(items) do
+			if not it.claimed then table.insert(ids, it.id) end
+		end
+		if #ids == 0 or not running then return end
+		for i = 1, #ids, 8 do
+			local command = "-gh " .. table.concat(ids, ",", i, math.min(i + 7, #ids))
+			task.spawn(pcall, function()
+				if remote:IsA("RemoteFunction") then
+					remote:InvokeServer("cmd", command)
+				else
+					remote:FireServer("cmd", command)
+				end
+			end)
+			task.wait(0.3)
+		end
+		local stop = os.clock() + 3
+		repeat
+			task.wait(0.2)
+			if lp.Character then
+				for _, child in ipairs(lp.Character:GetChildren()) do task.spawn(claim, child) end
+			end
+		until os.clock() > stop
+	end
+end
+
+local function myRoot()
+	return lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+end
+
+local function makeRig(position)
+	rig = Instance.new("Model")
+	rig.Name = "DuaNPC"
+	local function part(name, size)
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.Transparency = name, size, 1
+		p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
+		p.Parent = rig
+		return p
+	end
+	root = part("HumanoidRootPart", Vector3.new(2, 2, 1))
+	root.CFrame = CFrame.new(position)
+	root.Anchored = true
+	local torso = part("Torso", Vector3.new(2, 2, 1))
+	local function joint(name, p0, p1, c0, c1)
+		local m = Instance.new("Motor6D")
+		m.Name, m.Part0, m.Part1, m.C0, m.C1 = name, p0, p1, c0, c1
+		m.Parent = p0
+	end
+	local flat = CFrame.new(0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 1, 0)
+	local r, l = CFrame.Angles(0, math.pi / 2, 0), CFrame.Angles(0, -math.pi / 2, 0)
+	joint("RootJoint", root, torso, flat, flat)
+	joint("Neck", torso, part("Head", Vector3.new(2, 1, 1)), CFrame.new(0, 1, 0) * flat, CFrame.new(0, -0.5, 0) * flat)
+	joint("Right Shoulder", torso, part("Right Arm", Vector3.new(1, 2, 1)), CFrame.new(1, 0.5, 0) * r, CFrame.new(-0.5, 0.5, 0) * r)
+	joint("Left Shoulder", torso, part("Left Arm", Vector3.new(1, 2, 1)), CFrame.new(-1, 0.5, 0) * l, CFrame.new(0.5, 0.5, 0) * l)
+	joint("Right Hip", torso, part("Right Leg", Vector3.new(1, 2, 1)), CFrame.new(1, -1, 0) * r, CFrame.new(0.5, 1, 0) * r)
+	joint("Left Hip", torso, part("Left Leg", Vector3.new(1, 2, 1)), CFrame.new(-1, -1, 0) * l, CFrame.new(-0.5, 1, 0) * l)
+	local hum = Instance.new("Humanoid")
+	hum.RigType = Enum.HumanoidRigType.R6
+	hum.EvaluateStateMachine = false
+	hum.RequiresNeck = false
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	hum.Parent = rig
+	local animator = Instance.new("Animator")
+	animator.Parent = hum
+	rig.Parent = workspace
+
+	tracks = {}
+	for name, id in pairs(ANIMS) do
+		local animation = Instance.new("Animation")
+		animation.AnimationId = "rbxassetid://" .. id
+		local ok, track = pcall(function() return animator:LoadAnimation(animation) end)
+		if ok then
+			track.Looped = true
+			tracks[name] = track
+		end
+	end
+end
+
+local function setAnim(name)
+	if currentAnim == name then return end
+	currentAnim = name
+	for key, track in pairs(tracks) do
+		if key == name then track:Play(0.2) else track:Stop(0.2) end
+	end
+end
+
+local params = RaycastParams.new()
+params.FilterType = Enum.RaycastFilterType.Exclude
+params.RespectCanCollide = true
+local goal, visit, emote, emoteEnd, nextEmote, pause = nil, nil, nil, 0, os.clock() + 4, 0
+
+local function wander(dt)
+	local mine = myRoot()
+	local pos, now = root.Position, os.clock()
+	local skip = { rig }
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr.Character then table.insert(skip, plr.Character) end
+	end
+	params.FilterDescendantsInstances = skip
+	local centre = mine and mine.Position or pos
+	local far = Vector3.new(centre.X - pos.X, 0, centre.Z - pos.Z).Magnitude
+
+	local speed, target, face = 7, nil, nil
+	if far > 150 then
+		pos = centre + Vector3.new(6, 0, 0)
+	elseif far > 30 then
+		target, speed, visit, emote, goal = centre, 16, nil, nil, nil
+	elseif visit then
+		local them = visit.player.Character and visit.player.Character:FindFirstChild("HumanoidRootPart")
+		if not them or now > visit.untilT then
+			visit = nil
+		else
+			local spot = them.Position + them.CFrame.LookVector * 4
+			face = them.Position
+			if Vector3.new(spot.X - pos.X, 0, spot.Z - pos.Z).Magnitude > 1.5 then
+				target, speed = spot, 12
+			elseif not emote then
+				emote, emoteEnd = EMOTES[math.random(#EMOTES)], now + 3
+			end
+		end
+	end
+
+	if emote and now > emoteEnd then
+		emote, nextEmote = nil, now + math.random(5, 10)
+	end
+	if far <= 30 and not visit and not emote and now > nextEmote then
+		local near = {}
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local them = plr ~= lp and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+			if them and (them.Position - centre).Magnitude < 35 then table.insert(near, plr) end
+		end
+		if #near > 0 and math.random() < 0.5 then
+			visit, goal = { player = near[math.random(#near)], untilT = now + 12 }, nil
+		else
+			emote, emoteEnd = EMOTES[math.random(#EMOTES)], now + (math.random() < 0.5 and 3 or 5)
+			face = mine and mine.Position
+		end
+	end
+
+	if not target and not visit and not emote then
+		if goal and Vector3.new(goal.X - pos.X, 0, goal.Z - pos.Z).Magnitude < 1 then
+			goal, pause = nil, now + math.random(1, 2)
+		end
+		if not goal and now > pause then
+			local angle, reach = math.random() * math.pi * 2, math.sqrt(math.random()) * 30
+			goal = centre + Vector3.new(math.cos(angle) * reach, 0, math.sin(angle) * reach)
+		end
+		target = goal
+	end
+
+	local direction
+	if target and not (emote and not visit and far <= 30) then
+		local flat = Vector3.new(target.X - pos.X, 0, target.Z - pos.Z)
+		if flat.Magnitude > 0.5 then
+			direction = flat.Unit
+			if workspace:Raycast(pos, direction * 2, params) then
+				direction, goal = nil, nil
+			end
+		end
+	end
+	if direction then
+		emote = nil
+		pos += direction * speed * dt
+	end
+
+	local floor = workspace:Raycast(pos + Vector3.yAxis, Vector3.new(0, -300, 0), params)
+	if floor then pos = Vector3.new(pos.X, floor.Position.Y + 3, pos.Z) end
+
+	local look = root.CFrame.LookVector
+	local wanted = direction
+	face = face or (emote and mine and mine.Position)
+	if not wanted and face then
+		local flat = Vector3.new(face.X - pos.X, 0, face.Z - pos.Z)
+		if flat.Magnitude > 0.1 then wanted = flat.Unit end
+	end
+	if wanted then
+		local turned = look:Lerp(wanted, 1 - math.exp(-10 * dt))
+		look = turned.Magnitude > 0.05 and turned.Unit or wanted
+	end
+	root.CFrame = CFrame.lookAt(pos, pos + Vector3.new(look.X, 0, look.Z))
+
+	setAnim(direction and "walk" or emote or "idle")
+	if direction and tracks.walk then tracks.walk:AdjustSpeed(speed / 8) end
+end
+
+local function followHats()
+	for index, it in ipairs(items) do
+		local handle = it.handle
+		local source = rig and rig:FindFirstChild(it.part)
+		if handle and handle.Parent and source then
+			local offset = CFrame.new(-REST[it.part]) * it.rel
+			handle.CFrame = source.CFrame * offset
+			handle.AssemblyLinearVelocity = Vector3.new(0, 30, 0)
+			handle.AssemblyAngularVelocity = Vector3.zero
+		end
+	end
+end
+
+local start = myRoot() or (lp.Character or lp.CharacterAdded:Wait()):WaitForChild("HumanoidRootPart")
+table.insert(connections, workspace.DescendantAdded:Connect(function(d)
+	if d:IsA("Accessory") then task.spawn(claim, d) end
+end))
+getHats()
+if not running then return end
+
+start = myRoot() or start
+makeRig(start.Position + start.CFrame.LookVector * 8)
+table.insert(connections, RunService.PreSimulation:Connect(wander))
+table.insert(connections, RunService.PreSimulation:Connect(followHats))
+table.insert(connections, RunService.Heartbeat:Connect(function()
+	if setHidden then pcall(setHidden, lp, "SimulationRadius", 1000) end
+	followHats()
+end))
+
+-- takes the hats off your body for other players
+if not env.OneNPCReanimated then
+	env.OneNPCReanimated = true
+	task.spawn(function()
+		local ok, err = pcall(function() loadstring(game:HttpGet(REANIMATOR_URL))() end)
+		if not ok then
+			env.OneNPCReanimated = false
+			warn("Reanimator failed: " .. tostring(err))
+		end
+	end)
+end
